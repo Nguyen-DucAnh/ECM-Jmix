@@ -1,0 +1,107 @@
+.sidebar {
+    width: var(--sidebar-width);
+    height: calc(100vh - var(--header-height));
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0;
+    background-color: var(--surface-color);
+    /* Actually google drive sidebar is same as body bg usually? No, it's usually white or transparent on surface. Let's stick to transparent if body is light gray. */
+    background-color: var(--bg-color);
+    /* Match body mainly */
+}
+
+.new-btn-container {
+    padding: 8px 16px 16px;
+}
+
+.new-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background-color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 18px 20px 18px 16px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: box-shadow 0.2s, background-color 0.2s;
+    height: 56px;
+    min-width: 120px;
+}
+
+.new-btn:hover {
+    box-shadow: var(--shadow-md);
+    background-color: #F8FAFD;
+}
+
+.new-text {
+    font-family: 'Google Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.nav-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 16px;
+    /* Space for the pill shape end */
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px 8px 24px;
+    cursor: pointer;
+    border-radius: 0 100px 100px 0;
+    /* Pill shape on right */
+    color: var(--text-secondary);
+    font-size: 14px;
+    text-decoration: none;
+    transition: background-color 0.1s;
+}
+
+.nav-item:hover {
+    background-color: #E6E8E6;
+    /* Slight hover gray */
+}
+
+.nav-item.active {
+    background-color: var(--primary-accent);
+    color: #001D35;
+    font-weight: 500;
+}
+
+.nav-item.active svg {
+    color: #001D35;
+}
+
+.spacer {
+    flex: 1;
+}
+
+.storage-section {
+    padding: 16px 24px;
+}
+
+.progress-bar {
+    height: 4px;
+    background-color: #E0E0E0;
+    border-radius: 2px;
+    margin: 8px 0;
+    overflow: hidden;
+}
+
+.progress-fill {
+    width: 30%;
+    height: 100%;
+    background-color: #F4B400;
+    /* Use drive colors */
+}
+
+.storage-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+}

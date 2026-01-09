@@ -1,0 +1,21 @@
+.app-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background-color: var(--bg-color);
+}
+
+.main-content {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+}
+
+.page-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    /* The specific padding or margin might be in the page itself or here. 
+       FileView.css had margins. file-view class handled it. 
+       Let's keep this generic.*/
+}
