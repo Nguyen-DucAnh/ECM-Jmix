@@ -7,7 +7,7 @@ export const authApi = baseApi.injectEndpoints({
                 url: '/oauth2/token',
                 method: 'POST',
                 headers: {
-                    Authorization: `Basic ${btoa('ecm-jmix:my-secret')}`, // Updated client-id based on previous context, verify secret!
+                    Authorization: `Basic ${btoa('ecm-jmix:my-secret')}`,
                     'Content-Type': 'application/x-www-form-urlencoded',
                 },
                 body: `grant_type=password&username=${username}&password=${password}`,
