@@ -2,177 +2,121 @@ import { baseApi } from '../../services/baseApi';
 import type { Folder } from '../folders/folderApi';
 import type { FileDescriptor } from '../files/fileApi';
 
+// --- DTOs matching Backend SharingController ---
+
+export interface ShareUserRequest {
+    recipientUsername: string;
+    targetId: string;
+    targetType: 'FOLDER' | 'FILE';
+    permissionType: 'READ' | 'MODIFY' | 'FULL';
+}
+
+export interface ShareLinkRequest {
+    targetId: string;
+    targetType: 'FOLDER' | 'FILE';
+    permissionType: 'READ' | 'MODIFY' | 'FULL';
+    expiryDate?: string; // ISO 8601
+}
+
+export interface UnshareRequest {
+    recipientUsername: string;
+    targetId: string;
+    targetType: 'FOLDER' | 'FILE';
+}
+
+export interface CheckPermissionRequest {
+    targetId: string;
+    targetType: 'FOLDER' | 'FILE';
+}
+
 export interface ShareLink {
     id: string;
     token: string;
+    permissionType: string;
+    expiryDate?: string;
+    active: boolean;
     folder?: Folder;
     file?: FileDescriptor;
-    owner: {
-        id: string;
-        username: string;
-        email: string;
-        displayName: string;
-    };
-    recipientEmail?: string;
-    createdDate: string;
-    expiryDate?: string;
-    permissionType: 'READ' | 'MODIFY' | 'FULL';
-    active: boolean;
-    accessCount: number;
-    message?: string;
 }
 
-export interface CreateShareRequest {
-    folderId?: string;
-    fileId?: string;
-    recipientEmail?: string;
-    permissionType?: 'READ' | 'MODIFY' | 'FULL';
-    expiryDate?: string;
-    message?: string;
-}
-
-export interface CreateShareResponse {
-    shareLink: ShareLink;
-    shareUrl: string;
-}
-
-export interface ShareDetails {
-    shareLink: ShareLink;
-    item: Folder | FileDescriptor;
-    type: 'folder' | 'file';
-    owner: any;
-}
-
-export interface ShareContents {
-    folder: Folder;
-    subfolders: Folder[];
-    files: FileDescriptor[];
-    permission: string;
+export interface CheckPermissionResponse {
+    permission: 'READ' | 'MODIFY' | 'FULL' | 'NONE';
+    canAccess: boolean;
 }
 
 export interface SharedItem {
     id: string;
     name: string;
-    type: 'folder' | 'file';
+    type: 'FOLDER' | 'FILE' | 'DOCUMENT' | 'SPREADSHEET' | 'PRESENTATION' | 'PDF' | 'IMAGE' | 'VIDEO' | 'AUDIO' | 'ZIP' | 'TEXT' | 'CODE';
     owner: string;
     sharedDate: string;
     permissionType: string;
-    shareLink: ShareLink;
-}
-
-export interface UpdatePermissionRequest {
-    id: string;
-    permissionType: 'READ' | 'MODIFY' | 'FULL';
-}
-
-export interface RequestPermissionDto {
-    shareLinkId: string;
-    requestedPermission: 'MODIFY' | 'FULL';
-    message?: string;
-}
-
-export interface PermissionRequest {
-    id: string;
-    shareLink: ShareLink;
-    requesterEmail: string;
-    requestedPermission: string;
-    message?: string;
-    status: 'PENDING' | 'APPROVED' | 'REJECTED';
-    createdDate: string;
-    respondedDate?: string;
-    respondedBy?: any;
+    active: boolean;
 }
 
 export const shareApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
-        createShare: builder.mutation<CreateShareResponse, CreateShareRequest>({
+        // Share with a specific user
+        shareWithUser: builder.mutation<void, ShareUserRequest>({
             query: (data) => ({
-                url: '/api/share/create',
+                url: '/api/sharing/user',
                 method: 'POST',
                 body: data,
             }),
             invalidatesTags: ['Shares'],
         }),
 
-        getShareByToken: builder.query<ShareDetails, string>({
-            query: (token) => `/api/share/${token}`,
-        }),
-
-        getSharedFolderContents: builder.query<ShareContents, { token: string; folderId?: string }>({
-            query: ({ token, folderId }) => ({
-                url: `/api/share/${token}/contents`,
-                params: folderId ? { folderId } : undefined,
-            }),
-        }),
-
-        getSharedWithMe: builder.query<SharedItem[], void>({
-            query: () => '/api/share/shared-with-me',
-            providesTags: ['Shares'],
-        }),
-
-        getMyShares: builder.query<ShareLink[], void>({
-            query: () => '/api/share/my-shares',
-            providesTags: ['Shares'],
-        }),
-
-        updatePermission: builder.mutation<ShareLink, UpdatePermissionRequest>({
-            query: ({ id, permissionType }) => ({
-                url: `/api/share/${id}/permissions`,
-                method: 'PUT',
-                body: { permissionType },
+        // Create a public link
+        shareByLink: builder.mutation<ShareLink, ShareLinkRequest>({
+            query: (data) => ({
+                url: '/api/sharing/link',
+                method: 'POST',
+                body: data,
             }),
             invalidatesTags: ['Shares'],
         }),
 
-        revokeShare: builder.mutation<void, string>({
-            query: (id) => ({
-                url: `/api/share/${id}`,
+        // Unshare user
+        unshareUser: builder.mutation<void, UnshareRequest>({
+            query: (data) => ({
+                url: '/api/sharing/user',
+                method: 'DELETE',
+                body: data,
+            }),
+            invalidatesTags: ['Shares'],
+        }),
+
+        // Unshare link (Revoke token)
+        unshareLink: builder.mutation<void, string>({
+            query: (token) => ({
+                url: `/api/sharing/link/${token}`,
                 method: 'DELETE',
             }),
             invalidatesTags: ['Shares'],
         }),
 
-        requestPermission: builder.mutation<PermissionRequest, RequestPermissionDto>({
+        // Get list of items shared with me
+        getSharedWithMe: builder.query<SharedItem[], void>({
+            query: () => '/api/sharing/me',
+            providesTags: ['Shares'],
+        }),
+
+        // Check permission runtime
+        checkPermission: builder.mutation<CheckPermissionResponse, CheckPermissionRequest>({
             query: (data) => ({
-                url: '/api/share/request-permission',
+                url: '/api/sharing/check',
                 method: 'POST',
                 body: data,
             }),
-        }),
-
-        approveRequest: builder.mutation<PermissionRequest, string>({
-            query: (id) => ({
-                url: `/api/share/request/${id}/approve`,
-                method: 'PUT',
-            }),
-            invalidatesTags: ['Shares'],
-        }),
-
-        rejectRequest: builder.mutation<PermissionRequest, string>({
-            query: (id) => ({
-                url: `/api/share/request/${id}/reject`,
-                method: 'PUT',
-            }),
-            invalidatesTags: ['Shares'],
-        }),
-
-        getPendingRequests: builder.query<PermissionRequest[], void>({
-            query: () => '/api/share/requests/pending',
-            providesTags: ['Shares'],
         }),
     }),
 });
 
 export const {
-    useCreateShareMutation,
-    useGetShareByTokenQuery,
-    useGetSharedFolderContentsQuery,
+    useShareWithUserMutation,
+    useShareByLinkMutation,
+    useUnshareUserMutation,
+    useUnshareLinkMutation,
     useGetSharedWithMeQuery,
-    useGetMySharesQuery,
-    useUpdatePermissionMutation,
-    useRevokeShareMutation,
-    useRequestPermissionMutation,
-    useApproveRequestMutation,
-    useRejectRequestMutation,
-    useGetPendingRequestsQuery,
+    useCheckPermissionMutation,
 } = shareApi;

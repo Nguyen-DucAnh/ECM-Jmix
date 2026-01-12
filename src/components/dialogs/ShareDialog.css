@@ -1,0 +1,88 @@
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.share-dialog {
+    background: white;
+    width: 100%;
+    max-width: 450px;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.share-dialog h2 {
+    margin: 0 0 20px 0;
+    font-size: 1.25rem;
+    color: #3c4043;
+}
+
+.share-input-group {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.share-input-group input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.share-input-group input:focus {
+    outline: none;
+    border-color: #1a73e8;
+}
+
+.share-input-group select {
+    width: 120px;
+    padding: 8px;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    background-color: white;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.btn-cancel {
+    padding: 8px 16px;
+    border: none;
+    background: none;
+    color: #1a73e8;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.btn-cancel:hover {
+    background-color: #f1f3f4;
+}
+
+.btn-done {
+    padding: 8px 24px;
+    border: none;
+    background-color: #1a73e8;
+    color: white;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.btn-done:hover {
+    background-color: #1765cc;
+}
