@@ -1,4 +1,5 @@
 import React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     MdAdd,
     MdDevices,
@@ -10,15 +11,44 @@ import {
 } from 'react-icons/md';
 import { NavLink } from 'react-router-dom';
 import './Sidebar.css';
+import { NewMenu } from '../layout/menu/NewMenu';
 
 export const Sidebar: React.FC = () => {
+    const [showNewMenu, setShowNewMenu] = useState(false);
+    const newBtnRef = useRef<HTMLDivElement>(null);
+
+    // đóng menu khi click ra ngoài
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (
+                newBtnRef.current &&
+                !newBtnRef.current.contains(e.target as Node)
+            ) {
+                setShowNewMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     return (
         <aside className="sidebar">
-            <div className="new-btn-container">
-                <button className="new-btn">
-                    <MdAdd size={24} color="#1F1F1F" />
+            <div className="new-btn-container" ref={newBtnRef}>
+                <button
+                    className="new-btn"
+                    onClick={() => setShowNewMenu(!showNewMenu)}
+                >
+                    <MdAdd size={24} />
                     <span className="new-text">New</span>
                 </button>
+
+                {showNewMenu && (
+                    <NewMenu
+                        onCreateFolder={() => alert('Create folder')}
+                        onUploadFile={() => alert('Upload file')}
+                        onUploadFolder={() => alert('Upload folder')}
+                    />
+                )}
             </div>
 
             <nav className="nav-menu">
