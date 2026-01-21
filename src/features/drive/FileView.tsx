@@ -94,14 +94,7 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
                     <div className="section-label">Files</div>
                     <div className="grid-container">
                         {files.map(file => (
-                            <div key={file.id}
-                                className="file-card"
-                                onContextMenu={(e) => handleContextMenu(e, file, 'file')}
-                                onDoubleClick={() => {
-                                    setPreviewFile({ id: file.id, name: file.name, extension: file.extension });
-                                    setPreviewOpen(true);
-                                }}
-                            >
+                            <div key={file.id} className="file-card">
                                 <div className="file-preview">
                                     <MdInsertDriveFile size={40} color="#E0E0E0" />
                                 </div>
@@ -122,33 +115,10 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
                 </>
             )}
 
-            {contextMenu && (
-                <ContextMenu
-                    x={contextMenu.x}
-                    y={contextMenu.y}
-                    items={contextMenu.items}
-                    onClose={() => setContextMenu(null)}
-                />
-            )}
-
             {folders.length === 0 && files.length === 0 && (
                 <div className="empty-view">
                     <p>This folder is empty</p>
                 </div>
-            )}
-            {shareDialogOpen && shareItem && (
-                <ShareDialog
-                    open={shareDialogOpen}
-                    item={shareItem}
-                    onClose={() => setShareDialogOpen(false)}
-                />
-            )}
-            {previewOpen && previewFile && (
-                <FilePreviewDialog
-                    open={previewOpen}
-                    file={previewFile}
-                    onClose={() => setPreviewOpen(false)}
-                />
             )}
         </main>
     );

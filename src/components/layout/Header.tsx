@@ -3,6 +3,7 @@ import { MdSearch, MdTune, MdHelpOutline, MdSettings, MdApps, MdLogout } from 'r
 import { useAuth } from "react-oidc-context";
 import { useDispatch } from 'react-redux';
 import { logout } from '../../features/auth/authSlice';
+import logo from '../../assets/logo.png';
 import './Header.css';
 
 export const Header: React.FC = () => {
@@ -43,11 +44,11 @@ export const Header: React.FC = () => {
             <div className="header-left">
                 <div className="logo-area">
                     <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/d/da/Google_Drive_logo_%282020%29.svg"
-                        alt="Logo"
+                        src={logo}
+                        alt="ECM-Drive Logo"
                         className="logo-icon"
                     />
-                    <span>Drive</span>
+                    <span>ECM-Drive</span>
                 </div>
             </div>
 
