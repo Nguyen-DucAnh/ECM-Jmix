@@ -39,6 +39,16 @@ export interface ShareLink {
     file?: FileDescriptor;
 }
 
+export interface PermissionItem {
+    userId: string;
+    username: string;
+    email: string;
+    fullName: string;
+    avatarUrl?: string;
+    permissionType: 'READ' | 'MODIFY' | 'FULL';
+    isOwner: boolean;
+}
+
 export interface CheckPermissionResponse {
     permission: 'READ' | 'MODIFY' | 'FULL' | 'NONE';
     canAccess: boolean;
@@ -110,6 +120,12 @@ export const shareApi = baseApi.injectEndpoints({
             }),
         }),
 
+        // Get Permissions List
+        getPermissions: builder.query<PermissionItem[], { targetId: string; targetType: 'FOLDER' | 'FILE' }>({
+            query: ({ targetId, targetType }) => `/api/sharing/permissions?targetId=${targetId}&targetType=${targetType}`,
+            providesTags: ['Shares'],
+        }),
+
         // Search users for suggestions
         searchUsers: builder.query<{ username: string; email: string }[], string>({
             query: (query) => `/api/sharing/search-users?query=${query}`,
@@ -125,4 +141,5 @@ export const {
     useGetSharedWithMeQuery,
     useCheckPermissionMutation,
     useSearchUsersQuery,
+    useGetPermissionsQuery,
 } = shareApi;

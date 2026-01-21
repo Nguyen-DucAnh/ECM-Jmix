@@ -19,6 +19,7 @@ import { FileContextMenu } from '../../components/layout/menu/file/FileContextMe
 
 import type { FolderDto } from '../../types/folder';
 import type { FileDto } from '../../types/file';
+import { ShareDialog } from '../../components/dialogs/ShareDialog';
 
 interface FileViewProps {
   folderId?: string;
@@ -46,6 +47,8 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
 
   const [fileMenu, setFileMenu] =
     React.useState<FileMenuState | null>(null);
+
+  const [shareTarget, setShareTarget] = React.useState<{ id: string; name: string; type: 'file' | 'folder' } | null>(null);
   const {
     data: myDrive,
     isLoading: loadingRoot,
@@ -182,6 +185,10 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
           y={folderMenu.y}
           folder={folderMenu.folder}
           onClose={() => setFolderMenu(null)}
+          onShare={(f) => {
+            setShareTarget({ id: f.id, name: f.name, type: 'folder' });
+            setFolderMenu(null);
+          }}
         />
       )}
 
@@ -191,6 +198,18 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
           y={fileMenu.y}
           file={fileMenu.file}
           onClose={() => setFileMenu(null)}
+          onShare={(f) => {
+            setShareTarget({ id: f.id, name: f.name, type: 'file' });
+            setFileMenu(null);
+          }}
+        />
+      )}
+
+      {shareTarget && (
+        <ShareDialog
+          open={!!shareTarget}
+          item={shareTarget}
+          onClose={() => setShareTarget(null)}
         />
       )}
     </main>

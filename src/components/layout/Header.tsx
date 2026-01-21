@@ -4,6 +4,7 @@ import { useAuth } from "react-oidc-context";
 import { useDispatch } from 'react-redux';
 import { logout } from '../../features/auth/authSlice';
 import logo from '../../assets/logo.png';
+import { stringToColor } from '../../utils/colorUtils';
 import './Header.css';
 
 export const Header: React.FC = () => {
@@ -24,6 +25,7 @@ export const Header: React.FC = () => {
 
     const userName = auth.user?.profile?.name || auth.user?.profile?.preferred_username || "User";
     const userEmail = auth.user?.profile?.email || "";
+    const userColor = stringToColor(userEmail || userName);
 
     // Close menu when clicking outside
     useEffect(() => {
@@ -72,7 +74,12 @@ export const Header: React.FC = () => {
                 <button className="icon-btn"><MdApps size={24} /></button>
 
                 <div className="profile-container" ref={menuRef}>
-                    <div className="avatar" onClick={() => setShowProfileMenu(!showProfileMenu)} title={userName}>
+                    <div
+                        className="avatar"
+                        onClick={() => setShowProfileMenu(!showProfileMenu)}
+                        title={userName}
+                        style={{ backgroundColor: userColor }}
+                    >
                         {userInitial}
                     </div>
 

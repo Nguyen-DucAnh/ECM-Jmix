@@ -16,12 +16,15 @@ interface Props {
   y: number;
   file: FileDto;
   onClose: () => void;
+  onShare: (file: FileDto) => void;
 }
 
 export const FileContextMenu: React.FC<Props> = ({
   x,
   y,
-  onClose
+  file,
+  onClose,
+  onShare
 }) => {
   return (
     <>
@@ -49,7 +52,7 @@ export const FileContextMenu: React.FC<Props> = ({
 
         <div className="menu-divider" />
 
-        <div className="menu-item">
+        <div className="menu-item" onClick={() => onShare(file)}>
           <MdShare /> Share
         </div>
 
