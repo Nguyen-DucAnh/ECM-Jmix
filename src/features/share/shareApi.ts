@@ -109,6 +109,11 @@ export const shareApi = baseApi.injectEndpoints({
                 body: data,
             }),
         }),
+
+        // Search users for suggestions
+        searchUsers: builder.query<{ username: string; email: string }[], string>({
+            query: (query) => `/api/sharing/search-users?query=${query}`,
+        }),
     }),
 });
 
@@ -119,4 +124,5 @@ export const {
     useUnshareLinkMutation,
     useGetSharedWithMeQuery,
     useCheckPermissionMutation,
+    useSearchUsersQuery,
 } = shareApi;

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useGetSharedWithMeQuery } from '../features/share/shareApi';
-import { useLazyDownloadFileQuery } from '../features/files/fileApi';
 import {
     MdFolder,
     MdInsertDriveFile,
@@ -8,7 +7,6 @@ import {
     MdGridView,
     MdList,
     MdInfoOutline,
-    MdFilterList,
     MdArrowDropDown,
     MdDescription, // Doc
     MdTableChart, // Sheet
@@ -20,10 +18,15 @@ import {
     MdCode, // Code
     MdTextSnippet, // Text
     MdSearch,
-    MdCheck
+    MdCheck,
+    MdOpenInNew,
+    MdFileDownload
 } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 import './SharedWithMePage.css';
+import { FilePreviewDialog } from '../components/dialogs/FilePreviewDialog';
+import { ContextMenu } from '../components/ui/ContextMenu';
+
 
 interface FilterChip {
     id: string;
@@ -31,17 +34,11 @@ interface FilterChip {
     hasDropdown?: boolean;
 }
 
-const FILTER_CHIPS: FilterChip[] = [
-    { id: 'type', label: 'Type', hasDropdown: true },
-    { id: 'people', label: 'People', hasDropdown: true },
-    { id: 'modified', label: 'Modified', hasDropdown: true },
-    { id: 'source', label: 'Source', hasDropdown: true },
-];
+// FILTER_CHIPS removed as per lint warnings
 
 export const SharedWithMePage: React.FC = () => {
     const navigate = useNavigate();
     const { data: sharedItems, isLoading, error } = useGetSharedWithMeQuery();
-    const [triggerDownload] = useLazyDownloadFileQuery();
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
 
     // Sort/Filter State
@@ -58,6 +55,10 @@ export const SharedWithMePage: React.FC = () => {
 
     // Modified Filter State
     const [selectedDateRange, setSelectedDateRange] = useState<string | null>(null);
+
+    const [previewFile, setPreviewFile] = useState<{ id: string; name: string; extension: string } | null>(null);
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [contextMenu, setContextMenu] = useState<{ x: number, y: number, items: any[] } | null>(null);
 
     const typeOptions = [
         { label: 'Folders', type: 'FOLDER' },
@@ -88,12 +89,49 @@ export const SharedWithMePage: React.FC = () => {
         return Array.from(owners).sort();
     }, [sharedItems]);
 
-    const handleItemClick = async (item: any) => {
+    const handleItemClick = (item: any) => {
         if (item.type === 'FOLDER') {
             navigate(`/folder/${item.id}`);
         } else {
-            console.log("Previewing", item);
+            setPreviewFile({ id: item.id, name: item.name, extension: item.extension });
+            setPreviewOpen(true);
         }
+    };
+
+    const handleContextMenu = (e: React.MouseEvent, item: any) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (item.type === 'FOLDER') return; // For now only context menu for files
+
+        const menuItems = [
+            {
+                label: 'Mở',
+                icon: <MdOpenInNew size={20} />,
+                onClick: () => {
+                    setPreviewFile({ id: item.id, name: item.name, extension: item.extension });
+                    setPreviewOpen(true);
+                }
+            },
+            {
+                label: 'Tải xuống',
+                icon: <MdFileDownload size={20} />,
+                onClick: () => {
+                    const link = document.createElement('a');
+                    link.href = `http://localhost:8080/api/files/${item.id}/download`;
+                    link.setAttribute('download', item.name);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+            }
+        ];
+
+        setContextMenu({
+            x: e.clientX,
+            y: e.clientY,
+            items: menuItems
+        });
     };
 
     const handleChipClick = (id: string) => {
@@ -359,7 +397,10 @@ export const SharedWithMePage: React.FC = () => {
                                 {items.map((item) => (
                                     <div key={item.id}
                                         className={`drive-item ${viewMode}`}
-                                        onClick={() => handleItemClick(item)}>
+                                        onClick={() => item.type === 'FOLDER' ? navigate(`/folder/${item.id}`) : null}
+                                        onDoubleClick={() => handleItemClick(item)}
+                                        onContextMenu={(e) => handleContextMenu(e, item)}
+                                    >
 
                                         {viewMode === 'grid' ? (
                                             // Grid Card View
@@ -395,6 +436,21 @@ export const SharedWithMePage: React.FC = () => {
                         </div>
                     ))}
                 </div>
+            )}
+            {previewOpen && previewFile && (
+                <FilePreviewDialog
+                    open={previewOpen}
+                    file={previewFile}
+                    onClose={() => setPreviewOpen(false)}
+                />
+            )}
+            {contextMenu && (
+                <ContextMenu
+                    x={contextMenu.x}
+                    y={contextMenu.y}
+                    items={contextMenu.items}
+                    onClose={() => setContextMenu(null)}
+                />
             )}
         </main>
     );
