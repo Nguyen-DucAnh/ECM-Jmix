@@ -6,7 +6,7 @@ export const baseApi = createApi({
         baseUrl: 'http://localhost:8080',
         prepareHeaders: (headers, { getState }) => {
             const token = (getState() as any).auth?.accessToken
-            console.log('🔑 Token from state:', token ? `${token.substring(0, 20)}...` : 'NO TOKEN')
+           
             headers.set('Accept', 'application/json')
             if (token) {
                 headers.set('authorization', `Bearer ${token}`)

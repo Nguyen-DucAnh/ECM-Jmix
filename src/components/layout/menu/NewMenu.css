@@ -1,0 +1,24 @@
+.new-menu {
+  position: absolute;
+  top: 56px;
+  left: 0;
+  width: 300px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  padding: 8px 0;
+  z-index: 1000;
+}
+
+.new-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.new-menu-item:hover {
+  background-color: #f1f3f4;
+}
