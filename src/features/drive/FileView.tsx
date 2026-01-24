@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   MdFolder,
   MdInsertDriveFile,
@@ -7,6 +7,8 @@ import {
 } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 import './FileView.css';
+import { FilterBar } from '../../components/filters/FilterBar';
+import { getFileType, getIconForType, TYPE_OPTIONS, getDateRangeOptions } from '../../utils/fileTypeUtils';
 
 import {
   useGetMyDriveQuery,
@@ -46,6 +48,11 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
 
   const [fileMenu, setFileMenu] =
     React.useState<FileMenuState | null>(null);
+
+  // Filter State
+  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
+  const [selectedDateRange, setSelectedDateRange] = useState<string | null>(null);
   const {
     data: myDrive,
     isLoading: loadingRoot,
@@ -72,6 +79,55 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
     skip: !activeFolderId
   });
 
+  const dateRangeOptions = getDateRangeOptions();
+
+  // Get unique people from files (placeholder - will need owner field in FileDto)
+  const peopleOptions = useMemo(() => {
+    // TODO: Extract from files/folders when owner field is available
+    return [];
+  }, [files, folders]);
+
+  // Filtered data
+  const filteredFolders = useMemo(() => {
+    let result = [...folders];
+    
+    // Filter by type (FOLDER)
+    if (selectedType === 'FOLDER') {
+      // Keep all folders when FOLDER type is selected
+    } else if (selectedType) {
+      // Hide folders when other types are selected
+      result = [];
+    }
+    
+    return result;
+  }, [folders, selectedType]);
+
+  const filteredFiles = useMemo(() => {
+    let result = [...files];
+    
+    // Filter by type
+    if (selectedType && selectedType !== 'FOLDER') {
+      result = result.filter(file => {
+        const fileType = getFileType(file.extension);
+        return fileType === selectedType;
+      });
+    } else if (selectedType === 'FOLDER') {
+      result = [];
+    }
+    
+    // Filter by people (placeholder - will need owner field)
+    if (selectedPeople.length > 0) {
+      // TODO: Filter by owner when available
+    }
+    
+    // Filter by date range (placeholder - will need modifiedDate field)
+    if (selectedDateRange) {
+      // TODO: Filter by modifiedDate when available
+    }
+    
+    return result;
+  }, [files, selectedType, selectedPeople, selectedDateRange]);
+
   if (loadingRoot || loadingFolders || loadingFiles) {
     return <div className="file-view-loading">Loading...</div>;
   }
@@ -90,9 +146,12 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
   return (
     <main
       className="file-view"
-      onClick={() => {
-        setFolderMenu(null);
-        setFileMenu(null);
+      onClick={(e) => {
+        // Only close menus if clicking directly on main, not on filter bar
+        if (e.target === e.currentTarget) {
+          setFolderMenu(null);
+          setFileMenu(null);
+        }
       }}
     >
       <div className="view-header">
@@ -101,11 +160,25 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
         </h1>
       </div>
 
-      {folders.length > 0 && (
+      {/* Filter Bar */}
+      <FilterBar
+        typeOptions={TYPE_OPTIONS}
+        dateRangeOptions={dateRangeOptions}
+        peopleOptions={peopleOptions}
+        selectedType={selectedType}
+        selectedPeople={selectedPeople}
+        selectedDateRange={selectedDateRange}
+        onTypeChange={setSelectedType}
+        onPeopleChange={setSelectedPeople}
+        onDateRangeChange={setSelectedDateRange}
+        getIconForType={getIconForType}
+      />
+
+      {filteredFolders.length > 0 && (
         <>
           <div className="section-label">Folders</div>
           <div className="grid-container">
-            {folders.map((folder: FolderDto) => (
+            {filteredFolders.map((folder: FolderDto) => (
               <div
                 key={folder.id}
                 className="folder-card"
@@ -130,11 +203,11 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
       )}
 
 
-      {files.length > 0 && (
+      {filteredFiles.length > 0 && (
         <>
           <div className="section-label">Files</div>
           <div className="grid-container">
-            {files.map((file: FileDto) => (
+            {filteredFiles.map((file: FileDto) => (
               <div
                 key={file.id}
                 className="file-card"
@@ -170,7 +243,7 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
         </>
       )}
 
-      {folders.length === 0 && files.length === 0 && (
+      {filteredFolders.length === 0 && filteredFiles.length === 0 && (
         <div className="empty-view">
           <p>This folder is empty</p>
         </div>

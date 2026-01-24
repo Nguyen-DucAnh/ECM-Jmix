@@ -2,41 +2,15 @@ import React, { useState } from 'react';
 import { useGetSharedWithMeQuery } from '../features/share/shareApi';
 import { useLazyDownloadFileQuery } from '../features/files/fileApi';
 import {
-    MdFolder,
-    MdInsertDriveFile,
     MdPerson,
     MdGridView,
     MdList,
-    MdInfoOutline,
-    MdFilterList,
-    MdArrowDropDown,
-    MdDescription, // Doc
-    MdTableChart, // Sheet
-    MdSlideshow, // Slide
-    MdPictureAsPdf, // PDF
-    MdImage, // Image
-    MdMovie, // Video
-    MdAudiotrack, // Audio
-    MdCode, // Code
-    MdTextSnippet, // Text
-    MdSearch,
-    MdCheck
+    MdInfoOutline
 } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 import './SharedWithMePage.css';
-
-interface FilterChip {
-    id: string;
-    label: string;
-    hasDropdown?: boolean;
-}
-
-const FILTER_CHIPS: FilterChip[] = [
-    { id: 'type', label: 'Type', hasDropdown: true },
-    { id: 'people', label: 'People', hasDropdown: true },
-    { id: 'modified', label: 'Modified', hasDropdown: true },
-    { id: 'source', label: 'Source', hasDropdown: true },
-];
+import { FilterBar } from '../components/filters/FilterBar';
+import { TYPE_OPTIONS, getDateRangeOptions, getIconForType } from '../utils/fileTypeUtils';
 
 export const SharedWithMePage: React.FC = () => {
     const navigate = useNavigate();
@@ -48,38 +22,12 @@ export const SharedWithMePage: React.FC = () => {
     const [sortKey, setSortKey] = useState<'people' | 'modified'>('modified');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
-    // Dropdown & Filter State
-    const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+    // Filter State
     const [selectedType, setSelectedType] = useState<string | null>(null);
-
-    // People Filter State
-    const [peopleSearchTerm, setPeopleSearchTerm] = useState('');
-    const [selectedPeople, setSelectedPeople] = useState<string[]>([]); // Allow multi-select logic, though UI might be single select for now
-
-    // Modified Filter State
+    const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
     const [selectedDateRange, setSelectedDateRange] = useState<string | null>(null);
 
-    const typeOptions = [
-        { label: 'Folders', type: 'FOLDER' },
-        { label: 'Documents', type: 'DOCUMENT' },
-        { label: 'Spreadsheets', type: 'SPREADSHEET' },
-        { label: 'Presentations', type: 'PRESENTATION' },
-        { label: 'PDFs', type: 'PDF' },
-        { label: 'Photos & images', type: 'IMAGE' },
-        { label: 'Videos', type: 'VIDEO' },
-        { label: 'Audio', type: 'AUDIO' },
-        { label: 'Archives (zip)', type: 'ZIP' },
-        { label: 'Code', type: 'CODE' },
-        { label: 'Text', type: 'TEXT' },
-    ];
-
-    const dateRangeOptions = [
-        { label: 'Today', id: 'today' },
-        { label: 'Last 7 days', id: 'last7' },
-        { label: 'Last 30 days', id: 'last30' },
-        { label: `This year (${new Date().getFullYear()})`, id: 'thisYear' },
-        { label: `Last year (${new Date().getFullYear() - 1})`, id: 'lastYear' }
-    ];
+    const dateRangeOptions = getDateRangeOptions();
 
     // Derived People Options (Unique Owners)
     const peopleOptions = React.useMemo(() => {
@@ -96,64 +44,11 @@ export const SharedWithMePage: React.FC = () => {
         }
     };
 
-    const handleChipClick = (id: string) => {
-        if (activeDropdown === id) {
-            setActiveDropdown(null);
-        } else {
-            setActiveDropdown(id);
-            // Reset search term when opening people dropdown
-            if (id === 'people') setPeopleSearchTerm('');
-        }
-    };
-
-    const handleTypeSelect = (type: string | null) => {
-        setSelectedType(type);
-        setActiveDropdown(null);
-    };
-
-    const handlePeopleSelect = (person: string) => {
-        // Simple toggle for single select behavior as per typical drive checkmark behavior, or multi. 
-        // Let's implement single select for simplicity to match the prompt's implied simple filter, 
-        // or toggle if already selected.
-        if (selectedPeople.includes(person)) {
-            setSelectedPeople([]);
-        } else {
-            setSelectedPeople([person]);
-        }
-        setActiveDropdown(null);
-    };
-
-    const handleDateSelect = (rangeId: string | null) => {
-        setSelectedDateRange(rangeId);
-        setActiveDropdown(null);
-    };
-
-    const getIconForType = (type: string, size: number = 24, context: 'icon' | 'preview') => {
-        const color = context === 'preview' ? undefined :
-            (type === 'FOLDER' ? '#5f6368' : '#1a73e8');
-
-        const colors: Record<string, string> = {
-            FOLDER: '#5f6368',
-            DOCUMENT: '#4285F4', SPREADSHEET: '#0F9D58', PRESENTATION: '#F4B400',
-            PDF: '#DB4437', IMAGE: '#DB4437', VIDEO: '#DB4437', AUDIO: '#00ACC1',
-            ZIP: '#5f6368', TEXT: '#5f6368', CODE: '#5f6368', FILE: '#1a73e8'
-        };
-
-        const finalColor = context === 'preview' ? colors[type] || '#1a73e8' : colors[type] || color;
-
-        switch (type) {
-            case 'FOLDER': return <MdFolder size={size} color={finalColor} />;
-            case 'DOCUMENT': return <MdDescription size={size} color={finalColor} />;
-            case 'SPREADSHEET': return <MdTableChart size={size} color={finalColor} />;
-            case 'PRESENTATION': return <MdSlideshow size={size} color={finalColor} />;
-            case 'PDF': return <MdPictureAsPdf size={size} color={finalColor} />;
-            case 'IMAGE': return <MdImage size={size} color={finalColor} />;
-            case 'VIDEO': return <MdMovie size={size} color={finalColor} />;
-            case 'AUDIO': return <MdAudiotrack size={size} color={finalColor} />;
-            case 'TEXT': return <MdTextSnippet size={size} color={finalColor} />;
-            case 'CODE': return <MdCode size={size} color={finalColor} />;
-            default: return <MdInsertDriveFile size={size} color={finalColor} />;
-        }
+    // Custom icon function with context support for SharedWithMePage
+    const getIconForTypeWithContext = (type: string, size: number = 24, context: 'icon' | 'preview' = 'icon') => {
+        // For preview context, use default colors from utility
+        // For icon context, use the same
+        return getIconForType(type, size);
     };
 
     const groupItemsByDate = (items: any[]): [string, any[]][] => {
@@ -255,92 +150,19 @@ export const SharedWithMePage: React.FC = () => {
                 </div>
             </div>
 
-            <div className="filter-bar">
-                {/* Type Filter */}
-                <div className="filter-chip-wrapper">
-                    <button
-                        className={`filter-chip ${activeDropdown === 'type' || selectedType ? 'active' : ''}`}
-                        onClick={() => handleChipClick('type')}>
-                        {selectedType ? typeOptions.find(t => t.type === selectedType)?.label : 'Type'}
-                        <MdArrowDropDown size={18} />
-                    </button>
-                    {activeDropdown === 'type' && (
-                        <div className="dropdown-menu">
-                            <div className="dropdown-item" onClick={() => handleTypeSelect(null)}>
-                                <span style={{ width: 24 }}></span> All types
-                            </div>
-                            {typeOptions.map(opt => (
-                                <div key={opt.type} className="dropdown-item" onClick={() => handleTypeSelect(opt.type)}>
-                                    <span className="dropdown-icon">{getIconForType(opt.type, 20, 'icon')}</span>
-                                    {opt.label}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                {/* People Filter */}
-                <div className="filter-chip-wrapper">
-                    <button
-                        className={`filter-chip ${activeDropdown === 'people' || selectedPeople.length > 0 ? 'active' : ''}`}
-                        onClick={() => handleChipClick('people')}>
-                        {selectedPeople.length > 0 ? (selectedPeople.length === 1 ? selectedPeople[0] : `${selectedPeople.length} people`) : 'People'}
-                        <MdArrowDropDown size={18} />
-                    </button>
-                    {activeDropdown === 'people' && (
-                        <div className="dropdown-menu people-dropdown">
-                            <div className="dropdown-search">
-                                <MdSearch size={20} color="#5f6368" />
-                                <input
-                                    type="text"
-                                    placeholder="Search for people and groups"
-                                    value={peopleSearchTerm}
-                                    onChange={(e) => setPeopleSearchTerm(e.target.value)}
-                                    autoFocus
-                                />
-                            </div>
-                            <div className="dropdown-content-scroll">
-                                {peopleOptions
-                                    .filter(p => p.toLowerCase().includes(peopleSearchTerm.toLowerCase()))
-                                    .map(person => (
-                                        <div key={person} className="dropdown-item" onClick={() => handlePeopleSelect(person)}>
-                                            <div className="avatar-small" style={{ marginRight: 12, width: 24, height: 24, fontSize: 12 }}>
-                                                {person.charAt(0).toUpperCase()}
-                                            </div>
-                                            <div style={{ flex: 1 }}>{person}</div>
-                                            {selectedPeople.includes(person) && <MdCheck size={20} style={{ color: '#1a73e8' }} />}
-                                        </div>
-                                    ))}
-                                {peopleOptions.length === 0 && <div className="dropdown-item disabled">No people found</div>}
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* Modified Filter */}
-                <div className="filter-chip-wrapper">
-                    <button
-                        className={`filter-chip ${activeDropdown === 'modified' || selectedDateRange ? 'active' : ''}`}
-                        onClick={() => handleChipClick('modified')}>
-                        {selectedDateRange ? dateRangeOptions.find(d => d.id === selectedDateRange)?.label : 'Modified'}
-                        <MdArrowDropDown size={18} />
-                    </button>
-                    {activeDropdown === 'modified' && (
-                        <div className="dropdown-menu">
-                            <div className="dropdown-item" onClick={() => handleDateSelect(null)}>
-                                <span style={{ width: 24 }}></span> Any time
-                            </div>
-                            {dateRangeOptions.map(opt => (
-                                <div key={opt.id} className="dropdown-item" onClick={() => handleDateSelect(opt.id)}>
-                                    <span style={{ width: 24, display: 'flex', justifyContent: 'center' }}>
-                                        {selectedDateRange === opt.id && <MdCheck size={20} style={{ color: '#1a73e8' }} />}
-                                    </span>
-                                    {opt.label}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
+            <div style={{ padding: '0 16px' }}>
+                <FilterBar
+                    typeOptions={TYPE_OPTIONS}
+                    dateRangeOptions={dateRangeOptions}
+                    peopleOptions={peopleOptions}
+                    selectedType={selectedType}
+                    selectedPeople={selectedPeople}
+                    selectedDateRange={selectedDateRange}
+                    onTypeChange={setSelectedType}
+                    onPeopleChange={setSelectedPeople}
+                    onDateRangeChange={setSelectedDateRange}
+                    getIconForType={getIconForType}
+                />
             </div>
 
             {!sharedItems || sharedItems.length === 0 ? (
@@ -366,7 +188,7 @@ export const SharedWithMePage: React.FC = () => {
                                             <div className="card-content">
                                                 <div className="card-header">
                                                     <div className="file-icon">
-                                                        {getIconForType(item.type, 20, 'icon')}
+                                                        {getIconForTypeWithContext(item.type, 20, 'icon')}
                                                     </div>
                                                     <span className="file-name">{item.name}</span>
                                                     <div className="card-menu">
@@ -374,7 +196,7 @@ export const SharedWithMePage: React.FC = () => {
                                                     </div>
                                                 </div>
                                                 <div className="card-preview">
-                                                    {getIconForType(item.type, 135, 'preview')}
+                                                    {getIconForTypeWithContext(item.type, 135, 'preview')}
                                                 </div>
 
                                             </div>
@@ -382,7 +204,7 @@ export const SharedWithMePage: React.FC = () => {
                                             // List Row View (Simplified)
                                             <>
                                                 <div className="col-name">
-                                                    {getIconForType(item.type, 24, 'icon')}
+                                                    {getIconForTypeWithContext(item.type, 24, 'icon')}
                                                     <span>{item.name}</span>
                                                 </div>
                                                 <div className="col-owner"><div className="avatar-small">{(item.owner || 'U').charAt(0).toUpperCase()}</div> {item.owner}</div>

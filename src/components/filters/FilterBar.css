@@ -1,0 +1,116 @@
+/* Filter Bar */
+.filter-bar {
+    display: flex;
+    gap: 8px;
+    padding: 0 0 16px 0;
+    margin-bottom: 16px;
+}
+
+.filter-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid #747775;
+    border-radius: 8px;
+    background: transparent;
+    color: #444746;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.filter-chip:hover {
+    background-color: rgba(68, 71, 70, 0.08);
+}
+
+.filter-chip-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.filter-chip.active {
+    background-color: #c2e7ff;
+    color: #001d35;
+    border-color: transparent;
+}
+
+.dropdown-search {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid #dadce0;
+}
+
+.dropdown-search input {
+    border: none;
+    outline: none;
+    margin-left: 8px;
+    width: 100%;
+    font-size: 14px;
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 4px;
+    background: white;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+    z-index: 1000;
+    min-width: 200px;
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #3c4043;
+}
+
+.dropdown-item:hover {
+    background-color: #f1f3f4;
+}
+
+.dropdown-item.disabled {
+    color: #9aa0a6;
+    cursor: not-allowed;
+}
+
+.dropdown-icon {
+    margin-right: 12px;
+    display: flex;
+    align-items: center;
+}
+
+.people-dropdown {
+    min-width: 280px;
+}
+
+.dropdown-content-scroll {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.avatar-small {
+    width: 24px;
+    height: 24px;
+    background: #e8eaed;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: bold;
+    color: #444746;
+}
