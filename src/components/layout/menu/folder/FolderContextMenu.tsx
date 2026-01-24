@@ -1,48 +1,85 @@
-import './FolderContextMenu.css';
+import './FolderContextMenu.css'
 import {
-  MdEdit,
+  MdUpload,
+  MdDriveFolderUpload,
   MdShare,
   MdInfo,
   MdDelete,
-  MdDownload
-} from 'react-icons/md';
-
-import type { FolderDto } from '../../../../types/folder';
+  MdEdit
+} from 'react-icons/md'
+import { useRef } from 'react'
+import type { FolderDto } from '../../../../types/folder'
+import { useFolderUpload } from '../../../../services/files/useFileUpload'
 
 interface Props {
-  x: number;
-  y: number;
-  folder: FolderDto;
-  onClose: () => void;
+  x: number
+  y: number
+  folder: FolderDto
+  onClose: () => void
+  onShare: (folder: FolderDto) => void
 }
 
 export const FolderContextMenu: React.FC<Props> = ({
   x,
   y,
-  onClose
+  folder,
+  onClose,
+  onShare,
 }) => {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const { upload, isUploading } = useFolderUpload(folder)
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click()
+    onClose()
+  }
+
+  const handleFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      await upload(file)
+    } catch (err) {
+      console.error(err)
+      alert('Bạn không có quyền upload hoặc upload thất bại')
+    } finally {
+      e.target.value = ''
+    }
+  }
+
   return (
     <>
-      {/* Overlay click ra ngoài để đóng */}
+      {/* Overlay */}
       <div className="menu-overlay" onClick={onClose} />
 
-
+      {/* Context menu */}
       <div
         className="context-menu"
         style={{ top: y, left: x }}
       >
-      
-        <div className="menu-item">
-          <MdDownload /> Download
+        {/* Upload */}
+        <div className="menu-item" onClick={handleUploadClick}>
+          <MdUpload /> Upload file
         </div>
 
-        <div className="menu-item">
-          <MdEdit /> Rename
+        <div className="menu-item disabled">
+          <MdDriveFolderUpload /> Upload folder
         </div>
 
         <div className="menu-divider" />
 
+        {/* Actions */}
         <div className="menu-item">
+          <MdEdit /> Rename
+        </div>
+
+        <div
+          className="menu-item"
+          onClick={() => onShare(folder)}
+        >
           <MdShare /> Share
         </div>
 
@@ -52,10 +89,20 @@ export const FolderContextMenu: React.FC<Props> = ({
 
         <div className="menu-divider" />
 
+        {/* Danger zone */}
         <div className="menu-item danger">
           <MdDelete /> Move to bin
         </div>
       </div>
+
+      {/* Hidden input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        hidden
+        disabled={isUploading}
+        onChange={handleFileChange}
+      />
     </>
-  );
-};
+  )
+}

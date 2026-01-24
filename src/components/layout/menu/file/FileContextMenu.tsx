@@ -1,4 +1,4 @@
-import './FileContextMenu.css';
+import './FileContextMenu.css'
 import {
   MdOpenInNew,
   MdDownload,
@@ -7,22 +7,52 @@ import {
   MdShare,
   MdInfo,
   MdDelete
-} from 'react-icons/md';
-
-import type { FileDto } from '../../../../types/file';
+} from 'react-icons/md'
+import { useLazyDownloadFileQuery } from '../../../../features/files/fileApi'
+import type { FileDto } from '../../../../types/file'
 
 interface Props {
-  x: number;
-  y: number;
-  file: FileDto;
-  onClose: () => void;
+  x: number
+  y: number
+  file: FileDto
+  onClose: () => void
+  onOpen?: (file: FileDto) => void
+  onShare?: (file: FileDto) => void
 }
 
 export const FileContextMenu: React.FC<Props> = ({
   x,
   y,
-  onClose
+  file,
+  onClose,
+  onOpen,
+  onShare,
 }) => {
+  const [downloadFile, { isFetching: isDownloading }] =
+    useLazyDownloadFileQuery()
+
+  const handleDownload = async () => {
+    try {
+      const { blob, filename } = await downloadFile(file.id).unwrap();
+
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+
+      document.body.appendChild(a);
+      a.click();
+
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      onClose();
+    } catch {
+      alert('Tải xuống thất bại');
+    }
+  };
+
+
   return (
     <>
       <div className="menu-overlay" onClick={onClose} />
@@ -31,12 +61,22 @@ export const FileContextMenu: React.FC<Props> = ({
         className="context-menu"
         style={{ top: y, left: x }}
       >
-        <div className="menu-item">
+        <div
+          className="menu-item"
+          onClick={() => {
+            onOpen?.(file)
+            onClose()
+          }}
+        >
           <MdOpenInNew /> Open with
         </div>
 
-        <div className="menu-item">
-          <MdDownload /> Download
+        <div
+          className={`menu-item ${isDownloading ? 'disabled' : ''}`}
+          onClick={isDownloading ? undefined : handleDownload}
+        >
+          <MdDownload />
+          {isDownloading ? 'Downloading...' : 'Download'}
         </div>
 
         <div className="menu-item">
@@ -49,7 +89,13 @@ export const FileContextMenu: React.FC<Props> = ({
 
         <div className="menu-divider" />
 
-        <div className="menu-item">
+        <div
+          className="menu-item"
+          onClick={() => {
+            onShare?.(file)
+            onClose()
+          }}
+        >
           <MdShare /> Share
         </div>
 
@@ -64,5 +110,5 @@ export const FileContextMenu: React.FC<Props> = ({
         </div>
       </div>
     </>
-  );
-};
+  )
+}

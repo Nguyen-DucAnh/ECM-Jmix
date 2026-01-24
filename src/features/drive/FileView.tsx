@@ -182,6 +182,9 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
           y={folderMenu.y}
           folder={folderMenu.folder}
           onClose={() => setFolderMenu(null)}
+          onShare={(folder) => {
+            console.log('Share folder:', folder);
+          }}
         />
       )}
 

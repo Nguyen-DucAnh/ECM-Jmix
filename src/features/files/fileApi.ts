@@ -1,52 +1,52 @@
 import { baseApi } from '../../services/baseApi';
 
-export interface FileDescriptor {
-    id: string;
-    name: string;
-    extension: string;
-    size: number;
-    lastModified: string;
-    folder?: {
-        id: string;
-        name: string;
-    };
-}
-
 export const fileApi = baseApi.injectEndpoints({
-    endpoints: (builder) => ({
-        uploadFile: builder.mutation<FileDescriptor, FormData>({
-            query: (formData) => ({
-                url: '/api/files/upload',
-                method: 'POST',
-                body: formData,
-            }),
-            invalidatesTags: ['Folders'],
-        }),
-
-        downloadFile: builder.query<Blob, string>({
-            query: (id) => ({
-                url: `/api/files/${id}/download`,
-                responseHandler: (response) => response.blob(),
-            }),
-        }),
-
-        deleteFile: builder.mutation<void, string>({
-            query: (id) => ({
-                url: `/api/files/${id}`,
-                method: 'DELETE',
-            }),
-            invalidatesTags: ['Folders'],
-        }),
-
-        getFileMetadata: builder.query<FileDescriptor, string>({
-            query: (id) => `/api/files/${id}`,
-        }),
+  endpoints: (builder) => ({
+    uploadFile: builder.mutation<void, FormData>({
+      query: (formData) => ({
+        url: 'api/files/upload',
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: ['Folders'],
     }),
+
+    downloadFile: builder.query<
+      { blob: Blob; filename: string },
+      string
+    >({
+      async queryFn(fileId, _api, _extraOptions, fetchWithBQ) {
+        const result = await fetchWithBQ({
+          url: `api/files/${fileId}/download`,
+          responseHandler: (response) => response.blob(),
+        });
+
+        if (result.error) {
+          return { error: result.error };
+        }
+        const response = result.meta?.response as Response | undefined;
+        const disposition = response?.headers.get('content-disposition');
+
+        let filename = 'download';
+        if (disposition) {
+          const match = disposition.match(/filename="?([^"]+)"?/);
+          if (match?.[1]) {
+            filename = decodeURIComponent(match[1]);
+          }
+        }
+
+        return {
+          data: {
+            blob: result.data as Blob,
+            filename,
+          },
+        };
+      },
+    }),
+  }),
 });
 
 export const {
-    useUploadFileMutation,
-    useLazyDownloadFileQuery,
-    useDeleteFileMutation,
-    useGetFileMetadataQuery,
+  useUploadFileMutation,
+  useLazyDownloadFileQuery,
 } = fileApi;

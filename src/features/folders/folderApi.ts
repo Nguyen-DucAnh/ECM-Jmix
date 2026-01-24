@@ -1,29 +1,25 @@
 import { baseApi } from '../../services/baseApi';
-import type { FileDescriptor } from '../files/fileApi';
-
-export interface Folder {
-    id: string;
-    name: string;
-    parentId?: string | null;
-    storage?: string | null;
-}
+import type { FolderDto } from '../../types/folder';
+import type { FileDto } from '../../types/file';
 
 export const folderApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
 
         // ✅ ROOT MY DRIVE
-        getMyDrive: builder.query<Folder, void>({
+        getMyDrive: builder.query<FolderDto, void>({
             query: () => 'api/drive/mydrive',
+            providesTags: ['Folders'],
         }),
 
         // ✅ SUB FOLDERS
-        getSubFolders: builder.query<Folder[], string>({
+        getSubFolders: builder.query<FolderDto[], string>({
             query: (parentId) =>
                 `api/drive/folders?parentId=${parentId}`,
+            providesTags: ['Folders'],
         }),
 
         // ✅ FILES
-        getFiles: builder.query<FileDescriptor[], string>({
+        getFiles: builder.query<FileDto[], string>({
             query: (folderId) =>
                 `api/drive/files?folderId=${folderId}`,
         }),
