@@ -29,22 +29,26 @@ export const FolderContextMenu: React.FC<Props> = ({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { upload, isUploading } = useFolderUpload(folder)
 
-  const handleUploadClick = () => {
+  const handleUploadClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
     fileInputRef.current?.click()
-    onClose()
   }
 
   const handleFileChange = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0]
-    if (!file) return
+    if (!file) {
+      onClose()
+      return
+    }
 
     try {
       await upload(file)
-    } catch (err) {
-      console.error(err)
+      onClose()
+    } catch {
       alert('Bạn không có quyền upload hoặc upload thất bại')
+      onClose()
     } finally {
       e.target.value = ''
     }
@@ -59,10 +63,12 @@ export const FolderContextMenu: React.FC<Props> = ({
       <div
         className="context-menu"
         style={{ top: y, left: x }}
+        onClick={(e) => e.stopPropagation()} // Ngăn click trong menu đóng menu
       >
         {/* Upload */}
         <div className="menu-item" onClick={handleUploadClick}>
           <MdUpload /> Upload file
+           
         </div>
 
         <div className="menu-item disabled">
@@ -95,13 +101,16 @@ export const FolderContextMenu: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Hidden input */}
+  
       <input
         ref={fileInputRef}
         type="file"
         hidden
         disabled={isUploading}
         onChange={handleFileChange}
+        onClick={(e) => {
+          e.stopPropagation()
+        }}
       />
     </>
   )

@@ -3,12 +3,14 @@ import { baseApi } from '../../services/baseApi';
 export const fileApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     uploadFile: builder.mutation<void, FormData>({
-      query: (formData) => ({
-        url: 'api/files/upload',
-        method: 'POST',
-        body: formData,
-      }),
-      invalidatesTags: ['Folders'],
+      query: (formData) => {
+        return {
+          url: 'api/files/upload',
+          method: 'POST',
+          body: formData,
+        }
+      },
+      invalidatesTags: ['Folders', 'Files'],
     }),
 
     downloadFile: builder.query<

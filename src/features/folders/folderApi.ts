@@ -22,6 +22,7 @@ export const folderApi = baseApi.injectEndpoints({
         getFiles: builder.query<FileDto[], string>({
             query: (folderId) =>
                 `api/drive/files?folderId=${folderId}`,
+            providesTags: ['Files'],
         }),
     }),
 });

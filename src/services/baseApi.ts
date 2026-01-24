@@ -14,6 +14,6 @@ export const baseApi = createApi({
             return headers
         },
     }),
-    tagTypes: ['Folders', 'Shares'],
+    tagTypes: ['Folders', 'Files', 'Shares'],
     endpoints: () => ({}),
 })
