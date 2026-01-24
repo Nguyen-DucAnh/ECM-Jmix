@@ -1,4 +1,8 @@
 import { baseApi } from '../../services/baseApi';
+import type { FileDto } from '../../types/file';
+
+// Type alias for backward compatibility
+export type FileDescriptor = FileDto;
 
 export const fileApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({

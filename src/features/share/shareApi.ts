@@ -1,6 +1,7 @@
+
 import { baseApi } from '../../services/baseApi';
 import type { Folder } from '../folders/folderApi';
-import type { FileDescriptor } from '../files/fileApi';
+import type { FileDto } from '../../types/file';
 
 // --- DTOs matching Backend SharingController ---
 
@@ -36,7 +37,17 @@ export interface ShareLink {
     expiryDate?: string;
     active: boolean;
     folder?: Folder;
-    file?: FileDescriptor;
+    file?: FileDto;
+}
+
+export interface PermissionItem {
+    userId: string;
+    username: string;
+    email: string;
+    fullName: string;
+    avatarUrl?: string;
+    permissionType: 'READ' | 'MODIFY' | 'FULL';
+    isOwner: boolean;
 }
 
 export interface CheckPermissionResponse {
@@ -109,6 +120,17 @@ export const shareApi = baseApi.injectEndpoints({
                 body: data,
             }),
         }),
+
+        // Get Permissions List
+        getPermissions: builder.query<PermissionItem[], { targetId: string; targetType: 'FOLDER' | 'FILE' }>({
+            query: ({ targetId, targetType }) => `/api/sharing/permissions?targetId=${targetId}&targetType=${targetType}`,
+            providesTags: ['Shares'],
+        }),
+
+        // Search users for suggestions
+        searchUsers: builder.query<{ username: string; email: string }[], string>({
+            query: (query) => `/api/sharing/search-users?query=${query}`,
+        }),
     }),
 });
 
@@ -119,4 +141,6 @@ export const {
     useUnshareLinkMutation,
     useGetSharedWithMeQuery,
     useCheckPermissionMutation,
+    useSearchUsersQuery,
+    useGetPermissionsQuery,
 } = shareApi;

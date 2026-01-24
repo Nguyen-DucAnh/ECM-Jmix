@@ -1,6 +1,9 @@
 import { baseApi } from '../../services/baseApi';
-import type { FolderDto } from '../../types/folder';
+import type { Folder, FolderDto } from '../../types/folder';
 import type { FileDto } from '../../types/file';
+
+// Re-export Folder type for use in other modules
+export type { Folder };
 
 export const folderApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({

@@ -18,6 +18,7 @@ import {
 
 import { FolderContextMenu } from '../../components/layout/menu/folder/FolderContextMenu';
 import { FileContextMenu } from '../../components/layout/menu/file/FileContextMenu';
+import { ShareDialog } from '../../components/dialogs/ShareDialog';
 
 import type { FolderDto } from '../../types/folder';
 import type { FileDto } from '../../types/file';
@@ -48,6 +49,14 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
 
   const [fileMenu, setFileMenu] =
     React.useState<FileMenuState | null>(null);
+
+  // Share Dialog State
+  const [shareDialogOpen, setShareDialogOpen] = React.useState(false);
+  const [shareDialogItem, setShareDialogItem] = React.useState<{
+    id: string;
+    name: string;
+    type: 'file' | 'folder';
+  } | null>(null);
 
   // Filter State
   const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -256,7 +265,13 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
           folder={folderMenu.folder}
           onClose={() => setFolderMenu(null)}
           onShare={(folder) => {
-            console.log('Share folder:', folder);
+            setShareDialogItem({
+              id: folder.id,
+              name: folder.name,
+              type: 'folder'
+            });
+            setShareDialogOpen(true);
+            setFolderMenu(null);
           }}
         />
       )}
@@ -267,6 +282,26 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
           y={fileMenu.y}
           file={fileMenu.file}
           onClose={() => setFileMenu(null)}
+          onShare={(file) => {
+            setShareDialogItem({
+              id: file.id,
+              name: file.name,
+              type: 'file'
+            });
+            setShareDialogOpen(true);
+            setFileMenu(null);
+          }}
+        />
+      )}
+
+      {shareDialogItem && (
+        <ShareDialog
+          open={shareDialogOpen}
+          onClose={() => {
+            setShareDialogOpen(false);
+            setShareDialogItem(null);
+          }}
+          item={shareDialogItem}
         />
       )}
     </main>
