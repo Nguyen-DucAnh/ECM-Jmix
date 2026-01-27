@@ -1,7 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { Header } from '../components/layout/Header';
 import { Sidebar } from '../components/layout/Sidebar';
-import './MainLayout.css';
+import '../styles/MainLayout.css';
 import { Outlet } from 'react-router-dom';
 
 interface MainLayoutProps {

@@ -3,7 +3,7 @@ import { MdSearch, MdTune, MdHelpOutline, MdSettings, MdApps, MdLogout } from 'r
 import { useAuth } from "react-oidc-context";
 import { useDispatch } from 'react-redux';
 import { logout } from '../../features/auth/authSlice';
-import './Header.css';
+import '../../styles/Header.css';
 
 export const Header: React.FC = () => {
     const auth = useAuth();

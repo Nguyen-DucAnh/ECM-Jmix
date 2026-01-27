@@ -10,7 +10,8 @@ import {
     MdCloudQueue
 } from 'react-icons/md';
 import { NavLink } from 'react-router-dom';
-import './Sidebar.css';
+import '../../styles/Sidebar.css';
+import { toast } from 'react-hot-toast';
 import { NewMenu } from '../layout/menu/NewMenu';
 
 export const Sidebar: React.FC = () => {
@@ -44,9 +45,9 @@ export const Sidebar: React.FC = () => {
 
                 {showNewMenu && (
                     <NewMenu
-                        onCreateFolder={() => alert('Create folder')}
-                        onUploadFile={() => alert('Upload file')}
-                        onUploadFolder={() => alert('Upload folder')}
+                        onCreateFolder={() => toast.success('Mở hộp thoại tạo thư mục')}
+                        onUploadFile={() => toast.success('Mở hộp thoại tải tệp')}
+                        onUploadFolder={() => toast.success('Mở hộp thoại tải thư mục')}
                     />
                 )}
             </div>

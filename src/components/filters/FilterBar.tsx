@@ -15,7 +15,7 @@ import {
   MdCode,
   MdTextSnippet
 } from 'react-icons/md';
-import './FilterBar.css';
+import '../../styles/FilterBar.css';
 
 export interface TypeOption {
   label: string;

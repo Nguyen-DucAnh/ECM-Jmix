@@ -1,7 +1,7 @@
 import React from 'react';
 import { MdFolder } from 'react-icons/md';
-import './FolderCard.css';
-import type { FolderDto} from '../../types/folder';
+import '../../styles/FolderCard.css';
+import type { FolderDto } from '../../types/folder';
 
 interface Props {
   folder: FolderDto;

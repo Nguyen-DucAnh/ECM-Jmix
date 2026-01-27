@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useGetSharedWithMeQuery } from '../features/share/shareApi';
-import { useLazyDownloadFileQuery } from '../features/files/fileApi';
 import {
     MdPerson,
     MdGridView,
@@ -8,19 +7,29 @@ import {
     MdInfoOutline
 } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
-import './SharedWithMePage.css';
+import '../styles/SharedWithMePage.css';
 import { FilterBar } from '../components/filters/FilterBar';
 import { TYPE_OPTIONS, getDateRangeOptions, getIconForType } from '../utils/fileTypeUtils';
+import { FileContextMenu } from '../components/layout/menu/file/FileContextMenu';
+import { FolderContextMenu } from '../components/layout/menu/folder/FolderContextMenu';
+import type { FileDto } from '../types/file';
+import type { FolderDto } from '../types/folder';
+import { ShareDialog } from '../components/dialogs/ShareDialog';
 
 export const SharedWithMePage: React.FC = () => {
     const navigate = useNavigate();
     const { data: sharedItems, isLoading, error } = useGetSharedWithMeQuery();
-    const [triggerDownload] = useLazyDownloadFileQuery();
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
 
+    // Context Menu State
+    const [contextMenu, setContextMenu] = useState<{ x: number; y: number; item: any; type: 'file' | 'folder' } | null>(null);
+
+    // Share Dialog State (reused from previous implementation context)
+    const [shareItem, setShareItem] = useState<{ id: string; name: string; type: 'file' | 'folder' } | null>(null);
+
     // Sort/Filter State
-    const [sortKey, setSortKey] = useState<'people' | 'modified'>('modified');
-    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+    const [sortKey] = useState<'people' | 'modified'>('modified');
+    const [sortDirection] = useState<'asc' | 'desc'>('desc');
 
     // Filter State
     const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -44,8 +53,24 @@ export const SharedWithMePage: React.FC = () => {
         }
     };
 
+    const handleContextMenu = (e: React.MouseEvent, item: any) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const type = item.type === 'FOLDER' ? 'folder' : 'file';
+        setContextMenu({
+            x: e.clientX,
+            y: e.clientY,
+            item: item,
+            type: type
+        });
+    };
+
+    const handleCloseContextMenu = () => {
+        setContextMenu(null);
+    };
+
     // Custom icon function with context support for SharedWithMePage
-    const getIconForTypeWithContext = (type: string, size: number = 24, context: 'icon' | 'preview' = 'icon') => {
+    const getIconForTypeWithContext = (type: string, size: number = 24) => {
         // For preview context, use default colors from utility
         // For icon context, use the same
         return getIconForType(type, size);
@@ -181,14 +206,16 @@ export const SharedWithMePage: React.FC = () => {
                                 {items.map((item) => (
                                     <div key={item.id}
                                         className={`drive-item ${viewMode}`}
-                                        onClick={() => handleItemClick(item)}>
+                                        onClick={() => handleItemClick(item)}
+                                        onContextMenu={(e) => handleContextMenu(e, item)}
+                                    >
 
                                         {viewMode === 'grid' ? (
                                             // Grid Card View
                                             <div className="card-content">
                                                 <div className="card-header">
                                                     <div className="file-icon">
-                                                        {getIconForTypeWithContext(item.type, 20, 'icon')}
+                                                        {getIconForTypeWithContext(item.type, 20)}
                                                     </div>
                                                     <span className="file-name">{item.name}</span>
                                                     <div className="card-menu">
@@ -196,7 +223,7 @@ export const SharedWithMePage: React.FC = () => {
                                                     </div>
                                                 </div>
                                                 <div className="card-preview">
-                                                    {getIconForTypeWithContext(item.type, 135, 'preview')}
+                                                    {getIconForTypeWithContext(item.type, 135)}
                                                 </div>
 
                                             </div>
@@ -204,7 +231,7 @@ export const SharedWithMePage: React.FC = () => {
                                             // List Row View (Simplified)
                                             <>
                                                 <div className="col-name">
-                                                    {getIconForTypeWithContext(item.type, 24, 'icon')}
+                                                    {getIconForTypeWithContext(item.type, 24)}
                                                     <span>{item.name}</span>
                                                 </div>
                                                 <div className="col-owner"><div className="avatar-small">{(item.owner || 'U').charAt(0).toUpperCase()}</div> {item.owner}</div>
@@ -217,6 +244,50 @@ export const SharedWithMePage: React.FC = () => {
                         </div>
                     ))}
                 </div>
+            )}
+
+            {contextMenu && contextMenu.type === 'file' && (
+                <FileContextMenu
+                    x={contextMenu.x}
+                    y={contextMenu.y}
+                    file={{
+                        id: contextMenu.item.id,
+                        name: contextMenu.item.name,
+                        extension: contextMenu.item.type,
+                        size: 0 // Mock size as it's not critical for download context
+                    } as FileDto}
+                    onClose={handleCloseContextMenu}
+                    onOpen={() => handleItemClick(contextMenu.item)}
+                    onShare={() => {
+                        setShareItem({ id: contextMenu.item.id, name: contextMenu.item.name, type: 'file' });
+                        handleCloseContextMenu();
+                    }}
+                />
+            )}
+
+            {contextMenu && contextMenu.type === 'folder' && (
+                <FolderContextMenu
+                    x={contextMenu.x}
+                    y={contextMenu.y}
+                    folder={{
+                        id: contextMenu.item.id,
+                        name: contextMenu.item.name,
+                        sourceStorageId: '' // Mock
+                    } as FolderDto}
+                    onClose={handleCloseContextMenu}
+                    onShare={() => {
+                        setShareItem({ id: contextMenu.item.id, name: contextMenu.item.name, type: 'folder' });
+                        handleCloseContextMenu();
+                    }}
+                />
+            )}
+
+            {shareItem && (
+                <ShareDialog
+                    open={!!shareItem}
+                    onClose={() => setShareItem(null)}
+                    item={shareItem}
+                />
             )}
         </main>
     );

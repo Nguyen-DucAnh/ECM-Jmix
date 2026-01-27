@@ -288,6 +288,18 @@
     padding-top: 24px;
 }
 
+.share-footer .footer-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.pending-changes-label {
+    font-size: 14px;
+    color: #444746;
+    font-style: italic;
+}
+
 .btn-link {
     display: flex;
     align-items: center;
@@ -317,11 +329,19 @@
     font-size: 14px;
     cursor: pointer;
 }
+/* Disable style for Save button */
+.btn-done:disabled {
+    background-color: #e0e0e0;
+    color: #9e9e9e;
+    cursor: not-allowed;
+    box-shadow: none;
+}
 
-.btn-done:hover {
+.btn-done:hover:not(:disabled) {
     background-color: #0842a0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
 }
+
 
 /* SUGGESTIONS */
 .suggestions-list {

@@ -6,7 +6,7 @@ import {
   MdPictureAsPdf
 } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
-import './FileView.css';
+import '../../styles/FileView.css';
 import { FilterBar } from '../../components/filters/FilterBar';
 import { getFileType, getIconForType, TYPE_OPTIONS, getDateRangeOptions } from '../../utils/fileTypeUtils';
 
@@ -99,7 +99,7 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
   // Filtered data
   const filteredFolders = useMemo(() => {
     let result = [...folders];
-    
+
     // Filter by type (FOLDER)
     if (selectedType === 'FOLDER') {
       // Keep all folders when FOLDER type is selected
@@ -107,13 +107,13 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
       // Hide folders when other types are selected
       result = [];
     }
-    
+
     return result;
   }, [folders, selectedType]);
 
   const filteredFiles = useMemo(() => {
     let result = [...files];
-    
+
     // Filter by type
     if (selectedType && selectedType !== 'FOLDER') {
       result = result.filter(file => {
@@ -123,17 +123,17 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
     } else if (selectedType === 'FOLDER') {
       result = [];
     }
-    
+
     // Filter by people (placeholder - will need owner field)
     if (selectedPeople.length > 0) {
       // TODO: Filter by owner when available
     }
-    
+
     // Filter by date range (placeholder - will need modifiedDate field)
     if (selectedDateRange) {
       // TODO: Filter by modifiedDate when available
     }
-    
+
     return result;
   }, [files, selectedType, selectedPeople, selectedDateRange]);
 
@@ -242,8 +242,8 @@ export const FileView: React.FC<FileViewProps> = ({ folderId }) => {
                   {['png', 'jpg', 'jpeg'].includes(
                     file.extension?.toLowerCase() || ''
                   ) && (
-                    <MdImage size={18} color="#DB4437" />
-                  )}
+                      <MdImage size={18} color="#DB4437" />
+                    )}
                   <span className="file-name">{file.name}</span>
                 </div>
               </div>

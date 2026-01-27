@@ -4,7 +4,7 @@ import {
     MdUploadFile,
     MdDriveFolderUpload
 } from 'react-icons/md';
-import './NewMenu.css';
+import '../../../styles/NewMenu.css';
 
 interface NewMenuProps {
     onCreateFolder: () => void;

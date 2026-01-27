@@ -1,4 +1,4 @@
-import './FileContextMenu.css'
+import '../../../../styles/FileContextMenu.css'
 import {
   MdOpenInNew,
   MdDownload,
@@ -10,6 +10,7 @@ import {
 } from 'react-icons/md'
 import { useLazyDownloadFileQuery } from '../../../../features/files/fileApi'
 import type { FileDto } from '../../../../types/file'
+import { toast } from 'react-hot-toast'
 
 interface Props {
   x: number
@@ -48,7 +49,7 @@ export const FileContextMenu: React.FC<Props> = ({
 
       onClose();
     } catch {
-      alert('Tải xuống thất bại');
+      toast.error('Tải xuống thất bại');
     }
   };
 

@@ -81,10 +81,13 @@ function AppContent() {
 }
 
 
+import { Toaster } from 'react-hot-toast';
+
 function App() {
   return (
     <Provider store={store}>
       <AppContent />
+      <Toaster position="bottom-right" reverseOrder={false} />
     </Provider>
   )
 }

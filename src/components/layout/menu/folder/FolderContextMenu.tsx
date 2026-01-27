@@ -1,4 +1,4 @@
-import './FolderContextMenu.css'
+import '../../../../styles/FolderContextMenu.css'
 import {
   MdUpload,
   MdDriveFolderUpload,
@@ -10,6 +10,7 @@ import {
 import { useRef } from 'react'
 import type { FolderDto } from '../../../../types/folder'
 import { useFolderUpload } from '../../../../services/files/useFileUpload'
+import { toast } from 'react-hot-toast'
 
 interface Props {
   x: number
@@ -45,9 +46,10 @@ export const FolderContextMenu: React.FC<Props> = ({
 
     try {
       await upload(file)
+      toast.success('Tải lên thành công')
       onClose()
     } catch {
-      alert('Bạn không có quyền upload hoặc upload thất bại')
+      toast.error('Bạn không có quyền upload hoặc upload thất bại')
       onClose()
     } finally {
       e.target.value = ''
@@ -68,7 +70,7 @@ export const FolderContextMenu: React.FC<Props> = ({
         {/* Upload */}
         <div className="menu-item" onClick={handleUploadClick}>
           <MdUpload /> Upload file
-           
+
         </div>
 
         <div className="menu-item disabled">
@@ -101,7 +103,7 @@ export const FolderContextMenu: React.FC<Props> = ({
         </div>
       </div>
 
-  
+
       <input
         ref={fileInputRef}
         type="file"

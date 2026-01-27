@@ -1,11 +1,13 @@
 
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
-import './ShareDialog.css';
-import { MdClose, MdHelpOutline, MdSettings, MdLink, MdArrowBack, MdArrowDropDown, MdLockOutline, MdCheck } from 'react-icons/md';
+import '../../styles/ShareDialog.css';
+import { MdClose, MdHelpOutline, MdSettings, MdLink, MdArrowBack, MdArrowDropDown, MdLockOutline, MdCheck, MdDownload } from 'react-icons/md';
 import { useShareWithUserMutation, useSearchUsersQuery, useGetPermissionsQuery, useUnshareUserMutation } from '../../features/share/shareApi';
+import { useLazyDownloadFileQuery } from '../../features/files/fileApi';
 import { useAuth } from 'react-oidc-context';
 import { stringToColor } from '../../utils/colorUtils';
+import { toast } from 'react-hot-toast';
 
 interface ShareDialogProps {
     open: boolean;
@@ -34,6 +36,27 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
     const [unshareUser] = useUnshareUserMutation();
     const [sendSuccess, setSendSuccess] = useState(false);
 
+    const [downloadFile, { isFetching: isDownloading }] = useLazyDownloadFileQuery();
+
+    const handleDownload = async () => {
+        try {
+            const { blob, filename } = await downloadFile(item.id).unwrap();
+
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+
+            document.body.appendChild(a);
+            a.click();
+
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch {
+            toast.error('Tải xuống thất bại');
+        }
+    };
+
     // Fetch permissions
     const { data: permissionList, isLoading: isLoadingPermissions } = useGetPermissionsQuery(
         {
@@ -52,6 +75,9 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
 
     const suggestions = searchResults || [];
 
+    const [pendingChanges, setPendingChanges] = useState<Record<string, 'READ' | 'MODIFY' | 'FULL' | 'REMOVE'>>({});
+    const [isSavingChanges, setIsSavingChanges] = useState(false);
+
     useEffect(() => {
         if (open) {
             setStage('INITIAL');
@@ -62,8 +88,12 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
             setSendSuccess(false);
             setNotify(true);
             setActiveDropdownUser(null);
+            setPendingChanges({});
+            setIsSavingChanges(false);
         }
     }, [open]);
+
+    // ... (keep existing useEffects)
 
     // Close dropdowns when clicking outside
     useEffect(() => {
@@ -109,7 +139,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
             }, 1000);
         } catch (err) {
             console.error('Share failed:', err);
-            alert('Có lỗi xảy ra khi chia sẻ. Vui lòng thử lại.');
+            toast.error('Có lỗi xảy ra khi chia sẻ. Vui lòng thử lại.');
         }
     };
 
@@ -138,47 +168,81 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
         }
     };
 
-    const handleRoleChange = async (username: string, newRole: 'READ' | 'MODIFY' | 'FULL' | 'REMOVE') => {
-        if (newRole === 'REMOVE') {
-            try {
-                await unshareUser({
-                    targetId: item.id,
-                    targetType: item.type === 'folder' ? 'FOLDER' : 'FILE',
-                    recipientUsername: username
-                }).unwrap();
-            } catch (err) {
-                console.error("Failed to unshare", err);
-            }
-        } else {
-            try {
-                await shareWithUser({
-                    targetId: item.id,
-                    targetType: item.type === 'folder' ? 'FOLDER' : 'FILE',
-                    recipientUsername: username,
-                    permissionType: newRole,
-                }).unwrap();
-            } catch (err) {
-                console.error("Failed to change role", err);
-            }
-        }
+    const handleRoleChange = (username: string, newRole: 'READ' | 'MODIFY' | 'FULL' | 'REMOVE') => {
+        setPendingChanges(prev => ({
+            ...prev,
+            [username]: newRole
+        }));
         setActiveDropdownUser(null);
         setDropdownPos(null);
     };
 
+    const handleSaveChanges = async () => {
+        setIsSavingChanges(true);
+        try {
+            const promises = Object.entries(pendingChanges).map(([username, role]) => {
+                if (role === 'REMOVE') {
+                    return unshareUser({
+                        targetId: item.id,
+                        targetType: item.type === 'folder' ? 'FOLDER' : 'FILE',
+                        recipientUsername: username
+                    }).unwrap();
+                } else {
+                    return shareWithUser({
+                        targetId: item.id,
+                        targetType: item.type === 'folder' ? 'FOLDER' : 'FILE',
+                        recipientUsername: username,
+                        permissionType: role,
+                    }).unwrap();
+                }
+            });
+
+            await Promise.all(promises);
+            toast.success('Đã lưu thay đổi thành công');
+            onClose();
+        } catch (err) {
+            console.error("Failed to save changes", err);
+            toast.error("Có lỗi xảy ra khi lưu thay đổi.");
+        } finally {
+            setIsSavingChanges(false);
+        }
+    };
+
+    const hasPendingChanges = Object.keys(pendingChanges).length > 0;
+
     const renderPermissionItem = (p: any) => {
         const isOwner = p.isOwner;
-        const currentRole = p.permissionType === 'FULL' || p.permissionType === 'MODIFY' ? 'MODIFY' : 'READ';
+        // Determine effective role (pending or current)
+        const pendingRole = pendingChanges[p.username];
+        const serverRole = p.permissionType === 'FULL' || p.permissionType === 'MODIFY' ? 'MODIFY' : 'READ';
+
+        let displayRole = serverRole;
+        if (pendingRole) {
+            if (pendingRole === 'REMOVE') displayRole = 'REMOVE';
+            else displayRole = pendingRole;
+        }
+
         const isDropdownOpen = activeDropdownUser === p.username;
 
+        let roleLabel = 'Viewer';
+        if (displayRole === 'MODIFY') roleLabel = 'Editor';
+        if (displayRole === 'FULL') roleLabel = 'Owner'; // Usually shouldn't happen for non-owners in this context
+        if (displayRole === 'REMOVE') roleLabel = 'Remove';
+
+        const isPending = !!pendingRole;
+
         return (
-            <div className="user-access-item" key={p.username}>
+            <div className={`user-access-item ${isPending ? 'pending-row' : ''}`} key={p.username}>
                 <div
                     className="user-avatar"
-                    style={{ backgroundColor: stringToColor(p.email || p.username || "User") }}
+                    style={{
+                        backgroundColor: stringToColor(p.email || p.username || "User"),
+                        opacity: displayRole === 'REMOVE' ? 0.5 : 1
+                    }}
                 >
                     {p.username?.[0]?.toUpperCase() || 'U'}
                 </div>
-                <div className="user-details">
+                <div className="user-details" style={{ opacity: displayRole === 'REMOVE' ? 0.5 : 1 }}>
                     <div className="user-name">
                         {p.fullName || p.username} {p.username === auth.user?.profile?.preferred_username ? "(you)" : ""}
                     </div>
@@ -189,7 +253,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
                 ) : (
                     <div className="role-dropdown-container">
                         <div
-                            className="role-trigger"
+                            className={`role-trigger ${isPending ? 'pending' : ''}`}
                             onClick={(e) => {
                                 e.stopPropagation();
                                 if (isDropdownOpen) {
@@ -206,7 +270,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
                             }}
                         >
                             <span className="current-role-label">
-                                {currentRole === 'READ' ? 'Viewer' : 'Editor'}
+                                {roleLabel}
                             </span>
                             <MdArrowDropDown className="role-arrow" />
                         </div>
@@ -222,7 +286,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
                                 }}
                             >
                                 <div className="role-menu-item" onClick={() => handleRoleChange(p.username, 'READ')}>
-                                    <div className="check-icon">{currentRole === 'READ' && <MdCheck />}</div>
+                                    <div className="check-icon">{displayRole === 'READ' && <MdCheck />}</div>
                                     <div className="role-label">Viewer</div>
                                 </div>
                                 <div className="role-menu-item disabled">
@@ -230,7 +294,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
                                     <div className="role-label">Commenter</div>
                                 </div>
                                 <div className="role-menu-item" onClick={() => handleRoleChange(p.username, 'MODIFY')}>
-                                    <div className="check-icon">{currentRole === 'MODIFY' && <MdCheck />}</div>
+                                    <div className="check-icon">{displayRole === 'MODIFY' && <MdCheck />}</div>
                                     <div className="role-label">Editor</div>
                                 </div>
                                 <div className="role-menu-divider"></div>
@@ -244,7 +308,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
                                 </div>
                                 <div className="role-menu-divider"></div>
                                 <div className="role-menu-item" onClick={() => handleRoleChange(p.username, 'REMOVE')}>
-                                    <div className="check-icon"></div>
+                                    <div className="check-icon">{displayRole === 'REMOVE' && <MdCheck />}</div>
                                     <div className="role-label">Remove access</div>
                                 </div>
                             </div>,
@@ -280,6 +344,13 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
                     <h2>Share "{item.name}"</h2>
                 </div>
                 <div className="header-actions">
+                    {item.type === 'file' && (
+                        <MdDownload
+                            className={`header-icon ${isDownloading ? 'disabled' : ''}`}
+                            onClick={!isDownloading ? handleDownload : undefined}
+                            title="Download"
+                        />
+                    )}
                     <MdHelpOutline className="header-icon" />
                     <MdSettings className="header-icon" />
                 </div>
@@ -370,10 +441,26 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
             </div>
 
             <div className="share-footer">
-                <button className="btn-link" onClick={() => console.log('Link copied')}>
-                    <MdLink size={20} /> Copy link
-                </button>
-                <button className="btn-done" onClick={onClose}>Done</button>
+                <div className="footer-left">
+                    <button className="btn-link" onClick={() => console.log('Link copied')}>
+                        <MdLink size={20} /> Copy link
+                    </button>
+                    {hasPendingChanges && (
+                        <span className="pending-changes-label">Pending changes</span>
+                    )}
+                </div>
+
+                {hasPendingChanges ? (
+                    <button
+                        className="btn-done save"
+                        onClick={handleSaveChanges}
+                        disabled={isSavingChanges}
+                    >
+                        {isSavingChanges ? 'Saving...' : 'Save'}
+                    </button>
+                ) : (
+                    <button className="btn-done" onClick={onClose}>Done</button>
+                )}
             </div>
         </div>
     );
@@ -386,6 +473,13 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, item })
                     <h2>Share "{item.name}"</h2>
                 </div>
                 <div className="header-actions">
+                    {item.type === 'file' && (
+                        <MdDownload
+                            className={`header-icon ${isDownloading ? 'disabled' : ''}`}
+                            onClick={!isDownloading ? handleDownload : undefined}
+                            title="Download"
+                        />
+                    )}
                     <MdHelpOutline className="header-icon" />
                     <MdSettings className="header-icon" />
                 </div>
